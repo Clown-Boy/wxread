@@ -1,12 +1,7 @@
 name: Build and Push Docker Image
 
 on:
-  push:
-    branches:
-      - main
-      - master
-    tags:
-      - 'v*'
+  # 仅保留手动触发，避免每次 git push 自动构建失败
   workflow_dispatch:
 
 env:
