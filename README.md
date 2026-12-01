@@ -32,8 +32,8 @@
 - Fork这个仓库后，先打开 fork 的 **Actions** 页面，启用 `wxread` workflow；公开仓库 fork 后，定时 workflow 默认不会自动启用。
 - 在仓库 **Settings** -> 左侧列表中的 **Secrets and variables** -> **Actions**，然后在右侧的 **Repository secrets** 中添加如下值：
   - `WXREAD_CURL_BASH`：上面抓read接口后转换为curl_bash的数据。
-  - `PUSH_METHOD`：推送方法，4选1推送方式（pushplus、wxpusher、telegram、serverChan）。
-  - `PUSHPLUS_TOKEN` or `WXPUSHER_SPT` or `TELEGRAM_BOT_TOKEN`&`TELEGRAM_CHAT_ID` or `SERVERCHAN_SPT`: 选择推送后填写对应token。
+  - `PUSHPLUS_TOKEN`、`WXPUSHER_SPT`、`TELEGRAM_BOT_TOKEN` & `TELEGRAM_CHAT_ID`、`SERVERCHAN_SPT`：**按需填写，配置哪个就并行推送哪个，留空就不推送**。
+  - `PUSH_METHOD`：**可选**，留空即自动并行推送所有已配置凭证的渠道；若需只启用其中某几个，也可填写单个或逗号分隔列表（如 `pushplus,serverchan`）。
   
 - 在 **Variables** 部分，最下方添加变量：
   - `READ_NUM`：设定每次阅读的目标次数。
@@ -45,13 +45,13 @@
 | ------------------------- | ---------------------------------- | ------------------------------------------------------------ | --------- |
 | `WXREAD_CURL_BASH`         | `read` 接口 `curl_bash`数据 | **必填**，必须提供有效指令                                   | secrets   |
 | `READ_NUM`                 | 阅读次数（每次 30 秒）              | **可选**，阅读时长，默认 20 分钟                           | variables |
-| `PUSH_METHOD`              | `pushplus`/`wxpusher`/`telegram`/`serverchan`    | **可选**，推送方式，4选1，默认不推送                                       |    secrets     |
-| `PUSHPLUS_TOKEN`           | PushPlus 的 token                   | 当 `PUSH_METHOD=pushplus` 时必填，[获取地址](https://www.pushplus.plus/uc.html) | secrets   |
-| `WXPUSHER_SPT`             | WxPusher 的token                    | 当 `PUSH_METHOD=wxpusher` 时必填，[获取地址](https://wxpusher.zjiecode.com/docs/#/?id=获取spt) | secrets   |
-| `TELEGRAM_BOT_TOKEN`  <br>`TELEGRAM_CHAT_ID`   <br>`http_proxy`/`https_proxy`（可选）| 群组id以及机器人token                 | 当 `PUSH_METHOD=telegram` 时必填，[配置文档](https://www.nodeseek.com/post-22475-1) | secrets   |
-| `SERVERCHAN_SPT`          | serverchan 的 SendKey               | 当 `PUSH_METHOD=serverchan` 时必填，[获取地址](https://sct.ftqq.com/sendkey) | secrets   |
+| `PUSH_METHOD`              | 留空，或 `pushplus`/`wxpusher`/`telegram`/`serverchan`（支持逗号分隔） | **可选**，留空自动并行推送所有已配置凭证的渠道；填写则仅推送指定渠道 | secrets |
+| `PUSHPLUS_TOKEN`           | PushPlus 的 token                   | **可选**，填写即启用 PushPlus 推送，留空不推送，[获取地址](https://www.pushplus.plus/uc.html) | secrets |
+| `WXPUSHER_SPT`             | WxPusher 的token                    | **可选**，填写即启用 WxPusher 推送，留空不推送，[获取地址](https://wxpusher.zjiecode.com/docs/#/?id=获取spt) | secrets |
+| `TELEGRAM_BOT_TOKEN`  <br>`TELEGRAM_CHAT_ID`   <br>`http_proxy`/`https_proxy`（可选）| 群组id以及机器人token                 | **可选**，同时填写即启用 Telegram 推送，留空不推送，[配置文档](https://www.nodeseek.com/post-22475-1) | secrets |
+| `SERVERCHAN_SPT`          | serverchan 的 SendKey               | **可选**，填写即启用 Server酱 推送，留空不推送；`SCT` 开头走 Server酱 Turbo（[获取地址](https://sct.ftqq.com/sendkey)），`sctp` 开头自动走 Server酱³（[获取地址](https://sc3.ft07.com/)，自动提取 uid） | secrets |
 
-**重要：除了READ_NUM配置在varables，其它的都配置在secrets里面的；需要推送`PUSH_METHOD`是必填的。**
+**重要：除了READ_NUM配置在variables，其它的都配置在secrets里面；支持多渠道并行推送，填了哪个渠道的 Token/SendKey 就会推送哪个，不需要额外配置 `PUSH_METHOD`。**
 
 ### 视频教程
 
@@ -85,7 +85,7 @@ services:
       # 定时任务时间（Cron 表达式）
       CRON_SCHEDULE: "0 1 * * *"
       
-      # 可选配置：推送方式 (pushplus/wxpusher/telegram/serverchan)
+      # 可选配置：推送方式筛选（留空自动并行推送所有已填凭证的渠道；也可逗号分隔指定，如 pushplus,serverchan）
       PUSH_METHOD: ""
       # PushPlus 推送配置
       PUSHPLUS_TOKEN: ""
@@ -94,7 +94,7 @@ services:
       TELEGRAM_CHAT_ID: ""
       # WxPusher 推送配置
       WXPUSHER_SPT: ""
-      # ServerChan 推送配置
+      # ServerChan 推送配置（SCT 开头走 Turbo，sctp 开头自动走 Server酱³）
       SERVERCHAN_SPT: ""
 ```
 
@@ -124,6 +124,28 @@ docker-compose exec wxread python /app/main.py
 - 支持多架构：linux/amd64 和 linux/arm64
 - 推送代码到仓库会自动构建最新镜像
 
+### 方法三： 本地环境运行（持久化配置与防泄露）
+
+如果需要在本地长期保留个人配置，同时又要将代码安全推送到 GitHub，**请勿直接修改 `config.py`**，推荐按以下流程操作：
+
+1. **创建本地配置文件**：复制 `config_local.example.py` 为 `config_local.py`（已加入 `.gitignore`，不会被 Git 提交）。
+2. **填写配置**：在 `config_local.py` 中填入 `READ_NUM`、`PUSH_METHOD`、`SERVERCHAN_SPT`（支持 `SCT` 与 `sctp`）以及多行 `WXREAD_CURL_BASH`。
+   - 配置加载优先级为：`系统环境变量（GitHub Actions / Docker） > config_local.py > 默认值`。
+3. **运行脚本**：
+   ```bash
+   pip install requests
+   python main.py
+   ```
+4. **安装 Git 防泄露提交钩子**（强烈建议）：
+   在执行 `git init` 或克隆仓库后，运行以下命令安装 `pre-commit` 检查钩子；每次 `git commit` 前会自动拦截误加的私有文件或疑似真实密钥：
+   ```bash
+   python scripts/check_secrets.py --install-hook
+   ```
+   平时也可随时执行全量自检：
+   ```bash
+   python scripts/check_secrets.py --all
+   ```
+
 ***
 ## Attention 📢
 
@@ -131,7 +153,7 @@ docker-compose exec wxread python /app/main.py
    
 2. **解决阅读时间问题**：对于issue中提出的“阅读时间没有增加”，“增加时间与刷的时间不对等”建议保留`config.py`中的【data】字段，默认阅读三体，其它书籍自行测试。
 
-3. **GitHub Action部署/本地部署**：主要配置config.py即可，Action部署使用环境变量，本地部署修改config.py里的阅读次数、headers、cookies即可。
+3. **GitHub Action部署/本地部署**：`config.py` 仅作加载逻辑与默认模板，请勿直接写入真实 Cookie 或 Token；GitHub Actions 使用仓库 Secrets/Variables，Docker 使用容器环境变量，本地运行使用被 `.gitignore` 忽略的 `config_local.py`。
 
 4. **推送**：pushplus推送偶尔出问题，猜测是GitHub action环境问题，增加重试机制。并增加wxpusher的极简推送方式。
 

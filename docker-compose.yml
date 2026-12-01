@@ -20,7 +20,7 @@ services:
       # 定时任务时间（Cron 表达式）
       CRON_SCHEDULE: "0 1 * * *"
 
-      # 可选配置：推送方式 (pushplus/wxpusher/telegram/serverchan)
+      # 可选配置：推送方式筛选（留空自动并行推送所有已填凭证的渠道；也可逗号分隔指定，如 pushplus,serverchan）
       PUSH_METHOD: ""
       # PushPlus 推送配置
       PUSHPLUS_TOKEN: ""
@@ -29,5 +29,5 @@ services:
       TELEGRAM_CHAT_ID: ""
       # WxPusher 推送配置
       WXPUSHER_SPT: ""
-      # ServerChan 推送配置
+      # ServerChan 推送配置（SCT 开头走 Turbo，sctp 开头自动走 Server酱³）
       SERVERCHAN_SPT: ""

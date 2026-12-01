@@ -1,29 +1,54 @@
-# config.py 自定义配置,包括阅读次数、推送token的填写
+# config.py 配置加载模块（请勿在此直接填写真实 Cookie 或 Token！）
+# 本地运行请复制 config_local.example.py 为 config_local.py 并填写个人配置
+# 配置优先级：系统环境变量（GitHub Actions / Docker） > config_local.py > 默认值
 import os
 import re
 
-"""
-可修改区域
-默认使用本地值如果不存在从环境变量中获取值
-"""
+try:
+    import config_local as _local_config
+except ModuleNotFoundError as exc:
+    if exc.name == "config_local":
+        _local_config = None
+    else:
+        raise
+
+
+def _get_config(name, default=""):
+    """按环境变量 > config_local.py > 默认值读取配置项。"""
+    env_val = os.getenv(name)
+    if env_val not in (None, ""):
+        return env_val
+
+    if _local_config is not None and hasattr(_local_config, name):
+        local_val = getattr(_local_config, name)
+        if local_val not in (None, ""):
+            if isinstance(local_val, str):
+                stripped = local_val.strip()
+                if stripped != "":
+                    return stripped
+            else:
+                return local_val
+
+    return default
+
 
 # 阅读次数 默认40次/20分钟
-READ_NUM = int(os.getenv('READ_NUM') or 40)
-# 需要推送时可选，可选pushplus、wxpusher、telegram
-PUSH_METHOD = "" or os.getenv('PUSH_METHOD')
-# pushplus推送时需填
-PUSHPLUS_TOKEN = "" or os.getenv("PUSHPLUS_TOKEN")
-# telegram推送时需填
-TELEGRAM_BOT_TOKEN = "" or os.getenv("TELEGRAM_BOT_TOKEN")
-TELEGRAM_CHAT_ID = "" or os.getenv("TELEGRAM_CHAT_ID")
-# wxpusher推送时需填
-WXPUSHER_SPT = "" or os.getenv("WXPUSHER_SPT")
-# SeverChan推送时需填
-SERVERCHAN_SPT = "" or os.getenv("SERVERCHAN_SPT")
+READ_NUM = int(_get_config("READ_NUM", 40))
+# 推送方式筛选（可选）：留空则自动并行推送所有已填写凭证的渠道；也可填单个或多个（逗号分隔，如 pushplus,serverchan）
+PUSH_METHOD = _get_config("PUSH_METHOD", "")
+# pushplus推送时需填（留空不推送）
+PUSHPLUS_TOKEN = _get_config("PUSHPLUS_TOKEN", "")
+# telegram推送时需填（留空不推送）
+TELEGRAM_BOT_TOKEN = _get_config("TELEGRAM_BOT_TOKEN", "")
+TELEGRAM_CHAT_ID = _get_config("TELEGRAM_CHAT_ID", "")
+# wxpusher推送时需填（留空不推送）
+WXPUSHER_SPT = _get_config("WXPUSHER_SPT", "")
+# ServerChan推送时需填（留空不推送；SCT 开头走 Turbo，sctp 开头自动走 Server酱³）
+SERVERCHAN_SPT = _get_config("SERVERCHAN_SPT", "")
 
 
-# read接口的bash命令，本地部署时可对应替换headers、cookies
-curl_str = os.getenv('WXREAD_CURL_BASH')
+# read接口的bash命令，本地部署优先从环境变量或 config_local.py 读取
+curl_str = _get_config("WXREAD_CURL_BASH", "")
 
 # headers、cookies是一个省略模版，本地或者docker部署时对应替换
 cookies = {
@@ -115,4 +140,12 @@ def convert(curl_command):
     return headers, cookies
 
 
-headers, cookies = convert(curl_str) if curl_str else (headers, cookies)
+if curl_str:
+    headers, cookies = convert(curl_str)
+elif _local_config is not None:
+    local_headers = getattr(_local_config, "headers", None)
+    if isinstance(local_headers, dict) and local_headers:
+        headers = local_headers
+    local_cookies = getattr(_local_config, "cookies", None)
+    if isinstance(local_cookies, dict) and local_cookies:
+        cookies = local_cookies

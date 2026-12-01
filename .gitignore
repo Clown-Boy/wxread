@@ -10,3 +10,8 @@ logs/
 .env
 .env.local
 .env.*.local
+
+# Local private config files (never commit)
+config_local.py
+docker-compose.override.yml
+wxread_curl.txt
