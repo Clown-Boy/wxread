@@ -188,3 +188,11 @@ logging.info("阅读脚本已完成。")
 
 logging.info("开始推送...")
 push(f"微信读书自动阅读完成。\n阅读时长：{(index - 1) * 0.5} 分钟。", PUSH_METHOD, is_success=True)
+
+
+# 可选：自动领取每周阅读福利（REWARD_ENABLE=1 时生效，独立模块，失败不影响主流程）
+try:
+    from reward import run_safe as _claim_rewards
+    _claim_rewards()
+except ImportError:
+    pass

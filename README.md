@@ -147,6 +147,32 @@ docker-compose exec wxread python /app/main.py
    ```
 
 ***
+## 自动领取每周阅读福利（可选，实验性）🎁
+
+阅读结束后自动领取“每周阅读福利”（无限卡 / 书币）。功能在独立模块 `reward.py` 中，**默认关闭**，失败不影响刷时长。协议参考 [weread-bot#52](https://github.com/funnyzak/weread-bot/issues/52)，为逆向所得，可能随时失效。
+
+**原理**：用手机 App 的 `refreshToken` + `deviceId` 登录 `i.weread.qq.com/login` 换取 `accessToken`，再调用 `/weekly/exchange` 领取 `awardStatus=1` 的档位。与网页 cookie 相互独立。
+
+**凭证获取**（二选一，均需抓包手机 App 访问 `i.weread.qq.com` 的请求）：
+
+- **方式一（简单，会过期，适合测试）**：任意 `i.weread.qq.com` 请求的请求头里，取 `accessToken` 和 `vid`。已实测手机版 App（10.2.2）可用。
+- **方式二（长期自动运行推荐）**：退出并重新登录 App，抓 `POST https://i.weread.qq.com/login` 的请求体，取 `deviceId` 和 `refreshToken`，每次运行自动换取新的 accessToken。
+
+| 配置项 | 说明 |
+|---|---|
+| `REWARD_ENABLE` | 填 `1` 启用 |
+| `REWARD_ACCESS_TOKEN` + `REWARD_VID` | 方式一：请求头里的 accessToken 与 vid（同时填写时优先使用） |
+| `REWARD_REFRESH_TOKEN` | 方式二：登录请求体里的 refreshToken |
+| `REWARD_DEVICE_ID` | 方式二：登录请求体里的 deviceId |
+| `REWARD_CHOICE` | 可选，`1`=无限卡（默认），`2`=书币 |
+
+- **GitHub Actions**：在 Settings → Secrets and variables → Actions 中添加同名 Secret（值不加引号）。
+- **本地**：写入 `config_local.py`，值需加引号，如 `REWARD_DEVICE_ID = "xxxx"`。
+- **Docker**：在 `docker-compose.yml` 的 `environment` 中添加同名变量。
+- 单独测试：`python reward.py`。
+- 注意：accessToken 等同登录凭证，勿泄露、勿提交到 Git；方式一的 accessToken 过期后需重新抓取。
+- 注意：方式二的登录请求带 `kickType=1`，可能让该账号的其他同类设备登录态下线。
+***
 ## Attention 📢
 
 1. **签到次数调整**：只需签到完成挑战赛可以将`num`次数从120调整为2，每次`num`为30秒，200即100分钟。

@@ -50,6 +50,12 @@ jobs:
         TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
         TELEGRAM_CHAT_ID: ${{ secrets.TELEGRAM_CHAT_ID }}
         SERVERCHAN_SPT:  ${{ secrets.SERVERCHAN_SPT }}
+        REWARD_ENABLE: ${{ secrets.REWARD_ENABLE }}
+        REWARD_REFRESH_TOKEN: ${{ secrets.REWARD_REFRESH_TOKEN }}
+        REWARD_DEVICE_ID: ${{ secrets.REWARD_DEVICE_ID }}
+        REWARD_ACCESS_TOKEN: ${{ secrets.REWARD_ACCESS_TOKEN }}
+        REWARD_VID: ${{ secrets.REWARD_VID }}
+        REWARD_CHOICE: ${{ secrets.REWARD_CHOICE }}
         READ_NUM: ${{ vars.READ_NUM }}  # 使用 Repository Variables
 
       run: |
